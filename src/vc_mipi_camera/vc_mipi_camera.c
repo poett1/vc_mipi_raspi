@@ -286,8 +286,12 @@ static int vc_sd_s_ctrl(struct v4l2_subdev *sd, struct v4l2_control *control)
         case V4L2_CID_EXPOSURE:
                 if (device->libcamera_enabled)
                 {
-                        // libcamera's unit for exposure is in lines count
-                        return vc_sen_set_exposure(cam, control->value * vc_core_get_time_per_line_ns(cam) / 1000);
+                        /* libcamera's unit for exposure is lines, the core's is us. The core
+                         * divides back to lines rounding down, so round up here: rounding
+                         * down twice programmed one line less than requested, and no
+                         * exposure at all for a request of one line. */
+                        return vc_sen_set_exposure(cam, (int)DIV_ROUND_UP_ULL(
+                            (u64)control->value * vc_core_get_time_per_line_ns(cam), 1000));
                 }
                 else
                 {
